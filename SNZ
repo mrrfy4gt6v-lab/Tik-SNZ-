@@ -1,0 +1,128 @@
+-- tik SNZ
+
+local player = game.Players.LocalPlayer
+local char = player.Character or player.CharacterAdded:Wait()
+local hrp = char:WaitForChild("HumanoidRootPart")
+local cam = workspace.CurrentCamera
+local run = game:GetService("RunService")
+local players = game:GetService("Players")
+
+local flying = false
+local locking = false
+local speed = 45
+local bv, bg
+local target = nil
+
+-- GUI
+local gui = Instance.new("ScreenGui", player.PlayerGui)
+gui.Name = "tikSNZ_GUI"
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0, 180, 0, 190)
+frame.Position = UDim2.new(0, 20, 0.5, 0)
+frame.BackgroundColor3 = Color3.fromRGB(20,20,20)
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Draggable = true
+
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0,14)
+
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1,0,0,35)
+title.BackgroundTransparency = 1
+title.Text = "tik SNZ"
+title.TextScaled = true
+title.Font = Enum.Font.GothamBold
+title.TextColor3 = Color3.new(1,1,1)
+
+-- Fly Button
+local flyBtn = Instance.new("TextButton", frame)
+flyBtn.Size = UDim2.new(0.8,0,0,40)
+flyBtn.Position = UDim2.new(0.1,0,0.25,0)
+flyBtn.Text = "FLY : OFF"
+flyBtn.BackgroundColor3 = Color3.fromRGB(40,40,40)
+flyBtn.TextColor3 = Color3.new(1,1,1)
+flyBtn.TextScaled = true
+flyBtn.Font = Enum.Font.GothamBold
+flyBtn.BorderSizePixel = 0
+Instance.new("UICorner", flyBtn).CornerRadius = UDim.new(0,10)
+
+-- Lock Button
+local lockBtn = Instance.new("TextButton", frame)
+lockBtn.Size = UDim2.new(0.8,0,0,40)
+lockBtn.Position = UDim2.new(0.1,0,0.55,0)
+lockBtn.Text = "LOCK : OFF"
+lockBtn.BackgroundColor3 = Color3.fromRGB(40,40,40)
+lockBtn.TextColor3 = Color3.new(1,1,1)
+lockBtn.TextScaled = true
+lockBtn.Font = Enum.Font.GothamBold
+lockBtn.BorderSizePixel = 0
+Instance.new("UICorner", lockBtn).CornerRadius = UDim.new(0,10)
+
+-- Fly Functions
+local function startFly()
+	bv = Instance.new("BodyVelocity", hrp)
+	bv.MaxForce = Vector3.new(1e5,1e5,1e5)
+
+	bg = Instance.new("BodyGyro", hrp)
+	bg.MaxTorque = Vector3.new(1e5,1e5,1e5)
+
+	run:BindToRenderStep("FlySNZ", 0, function()
+		bg.CFrame = cam.CFrame
+		bv.Velocity = cam.CFrame.LookVector * speed
+	end)
+end
+
+local function stopFly()
+	run:UnbindFromRenderStep("FlySNZ")
+	if bv then bv:Destroy() end
+	if bg then bg:Destroy() end
+end
+
+-- Lock Functions
+local function getClosestPlayer()
+	local closest, dist = nil, math.huge
+	for _, plr in pairs(players:GetPlayers()) do
+		if plr ~= player and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+			local mag = (plr.Character.HumanoidRootPart.Position - hrp.Position).Magnitude
+			if mag < dist then
+				dist = mag
+				closest = plr
+			end
+		end
+	end
+	return closest
+end
+
+run.RenderStepped:Connect(function()
+	if locking and target and target.Character and target.Character:FindFirstChild("Head") then
+		cam.CFrame = CFrame.new(cam.CFrame.Position, target.Character.Head.Position)
+	end
+end)
+
+-- Button Events
+flyBtn.MouseButton1Click:Connect(function()
+	flying = not flying
+	if flying then
+		flyBtn.Text = "FLY : ON"
+		flyBtn.BackgroundColor3 = Color3.fromRGB(0,170,255)
+		startFly()
+	else
+		flyBtn.Text = "FLY : OFF"
+		flyBtn.BackgroundColor3 = Color3.fromRGB(40,40,40)
+		stopFly()
+	end
+end)
+
+lockBtn.MouseButton1Click:Connect(function()
+	locking = not locking
+	if locking then
+		target = getClosestPlayer()
+		lockBtn.Text = "LOCK : ON"
+		lockBtn.BackgroundColor3 = Color3.fromRGB(255,80,80)
+	else
+		lockBtn.Text = "LOCK : OFF"
+		lockBtn.BackgroundColor3 = Color3.fromRGB(40,40,40)
+		target = nil
+	end
+end)
